@@ -9,8 +9,9 @@ exact = true
 # Registry configuration
 registry = "https://registry.npmjs.org"
 
-[install.cache]
-dir = "~/.bun/install/cache"
+# Cache: bun's default, $BUN_INSTALL/install/cache (~/.bun/install/cache).
+# Do not set [install.cache] dir = "~/...": TOML does not expand ~, and bun
+# then writes a literal ./~/.bun/install/cache into the current directory.
 
 [run]
 # Use Termux's native shell for script execution
