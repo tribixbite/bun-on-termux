@@ -39,6 +39,18 @@ if [ ! -d "/data/data/com.termux/files/usr/glibc/include" ]; then
     exit 1
 fi
 
+# install_atomic <src> <dest> [mode]: copy beside dest, then rename over it.
+# Running Bun processes map bun-termux, bun-shim.so and buno, and bash reads a
+# running wrapper script as it goes; overwriting any of them in place (cp)
+# crashes those processes.
+install_atomic() {
+    local src="$1" dest="$2" tmp
+    # Write through a symlink (e.g. bunx -> bunx-minimal) as cp did, not over it.
+    [ -L "$dest" ] && dest="$(readlink -f "$dest")"
+    tmp="$(mktemp "$(dirname "$dest")/.$(basename "$dest").XXXXXX")"
+    cp "$src" "$tmp" && chmod "${3:-755}" "$tmp" && mv -f "$tmp" "$dest"
+}
+
 # Create directories
 echo "Creating directories..."
 mkdir -p ~/.bun/bin ~/.bun/lib ~/.bun/tmp/fake-root
@@ -55,19 +67,22 @@ fi
 
 # Install C components
 echo "Installing C components..."
-cp bun-termux ~/.bun/bin/
-cp bun-shim.so ~/.bun/lib/
-chmod +x ~/.bun/bin/bun-termux
+install_atomic bun-termux ~/.bun/bin/bun-termux
+install_atomic bun-shim.so ~/.bun/lib/bun-shim.so
 
 # Copy binaries
 echo "Installing Bun components..."
-cp binaries/* ~/.bun/bin/ 2>/dev/null || echo "  (no binaries to copy)"
-chmod +x ~/.bun/bin/buno 2>/dev/null || true
+copied=0
+for f in binaries/*; do
+    [ -f "$f" ] || continue
+    install_atomic "$f" ~/.bun/bin/"$(basename "$f")"
+    copied=1
+done
+[ "$copied" = 1 ] || echo "  (no binaries to copy)"
 
 # Copy wrappers
-cp wrappers/bun ~/.bun/bin/bun-minimal
-cp wrappers/bunx ~/.bun/bin/
-chmod +x ~/.bun/bin/bun-minimal ~/.bun/bin/bunx
+install_atomic wrappers/bun ~/.bun/bin/bun-minimal
+install_atomic wrappers/bunx ~/.bun/bin/bunx
 
 # Create bun symlink if needed
 if [ ! -L ~/.bun/bin/bun ] || [ "$(readlink ~/.bun/bin/bun)" != "bun-minimal" ]; then
@@ -75,10 +90,12 @@ if [ ! -L ~/.bun/bin/bun ] || [ "$(readlink ~/.bun/bin/bun)" != "bun-minimal" ];
 fi
 
 # Copy configuration
-cp config/bunfig.toml ~/.bun/bin/
+install_atomic config/bunfig.toml ~/.bun/bin/bunfig.toml 644
 
 # Keep env-preload.js as legacy fallback
-cp wrappers/env-preload.js ~/.bun/bin/ 2>/dev/null || true
+if [ -f wrappers/env-preload.js ]; then
+    install_atomic wrappers/env-preload.js ~/.bun/bin/env-preload.js 644
+fi
 
 # Add to PATH if not already there
 if ! echo "$PATH" | grep -q "$HOME/.bun/bin"; then

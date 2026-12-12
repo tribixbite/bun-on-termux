@@ -32,6 +32,15 @@ WRAPPER_CFLAGS = $(CFLAGS)
 SHIM_SO = bun-shim.so
 WRAPPER_BIN = bun-termux
 
+# atomic_install <src> <dest>: copy to a temp file beside dest, then rename over it.
+# Every running Bun process (Claude Code sessions included) maps bun-termux and
+# bun-shim.so; `cp` would rewrite the same inode under them and SIGSEGV them all.
+# rename() swaps the inode: running processes keep the old file, new ones get this.
+define atomic_install
+	@tmp="$$(mktemp "$(dir $(2)).$(notdir $(2)).XXXXXX")" && cp "$(1)" "$$tmp" && \
+		chmod 755 "$$tmp" && mv -f "$$tmp" "$(2)"
+endef
+
 all: $(SHIM_SO) $(WRAPPER_BIN)
 
 $(SHIM_SO): src/shim.c
@@ -51,9 +60,8 @@ $(WRAPPER_BIN): src/bun-termux.c
 install: all
 	@echo "Installing to $(BUN_PREFIX)..."
 	@mkdir -p $(BUN_BIN_DIR) $(BUN_LIB_DIR) $(BUN_TMP_DIR) $(BUN_TMP_DIR)/fake-root
-	@cp $(WRAPPER_BIN) $(BUN_BIN_DIR)/$(WRAPPER_BIN)
-	@chmod +x $(BUN_BIN_DIR)/$(WRAPPER_BIN)
-	@cp $(SHIM_SO) $(BUN_LIB_DIR)/$(SHIM_SO)
+	$(call atomic_install,$(WRAPPER_BIN),$(BUN_BIN_DIR)/$(WRAPPER_BIN))
+	$(call atomic_install,$(SHIM_SO),$(BUN_LIB_DIR)/$(SHIM_SO))
 	@echo "  Wrapper: $(BUN_BIN_DIR)/$(WRAPPER_BIN)"
 	@echo "  Shim:    $(BUN_LIB_DIR)/$(SHIM_SO)"
 	@echo "  Binary:  $(BUN_BIN_DIR)/buno"
