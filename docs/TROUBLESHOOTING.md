@@ -80,7 +80,8 @@ file ~/.bun/bin/buno
 # Test C wrapper directly
 ~/.bun/bin/bun-termux --version
 
-# Test grun fallback
+# Test grun (debugging only: grun splits arguments containing spaces and
+# breaks self-re-executing children; see docs/TERMUX_CONFIG.md)
 grun ~/.bun/bin/buno --version
 
 # Check glibc installation

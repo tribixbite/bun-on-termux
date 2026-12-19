@@ -85,7 +85,8 @@ echo "Installing binary..."
 # Rename into place, never cp over it: running Bun processes map buno, and an
 # in-place rewrite of the same inode crashes them.
 TMP_BUNO="$(mktemp ~/.bun/bin/.buno.XXXXXX)"
-cp bun "$TMP_BUNO" && chmod 755 "$TMP_BUNO" && mv -f "$TMP_BUNO" ~/.bun/bin/buno
+cp bun "$TMP_BUNO" && chmod 755 "$TMP_BUNO" && mv -f "$TMP_BUNO" ~/.bun/bin/buno ||
+    { rm -f "$TMP_BUNO"; echo "ERROR: could not install binary"; exit 1; }
 
 # Test installation
 echo "Testing installation..."
@@ -109,7 +110,8 @@ else
     if [ -n "$BACKUP" ]; then
         echo "Restoring backup binary..."
         TMP_BUNO="$(mktemp ~/.bun/bin/.buno.XXXXXX)"
-        cp "$BACKUP" "$TMP_BUNO" && chmod 755 "$TMP_BUNO" && mv -f "$TMP_BUNO" ~/.bun/bin/buno
+        cp "$BACKUP" "$TMP_BUNO" && chmod 755 "$TMP_BUNO" && mv -f "$TMP_BUNO" ~/.bun/bin/buno ||
+            { rm -f "$TMP_BUNO"; echo "ERROR: could not restore backup"; exit 1; }
         echo "Backup restored"
     fi
     exit 1

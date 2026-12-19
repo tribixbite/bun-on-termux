@@ -36,9 +36,11 @@ WRAPPER_BIN = bun-termux
 # Every running Bun process (Claude Code sessions included) maps bun-termux and
 # bun-shim.so; `cp` would rewrite the same inode under them and SIGSEGV them all.
 # rename() swaps the inode: running processes keep the old file, new ones get this.
+# If the copy fails (e.g. disk full), the temp file is deleted and make stops.
 define atomic_install
-	@tmp="$$(mktemp "$(dir $(2)).$(notdir $(2)).XXXXXX")" && cp "$(1)" "$$tmp" && \
-		chmod 755 "$$tmp" && mv -f "$$tmp" "$(2)"
+	@tmp="$$(mktemp "$(dir $(2)).$(notdir $(2)).XXXXXX")" && \
+		{ cp "$(1)" "$$tmp" && chmod 755 "$$tmp" && mv -f "$$tmp" "$(2)" || \
+		{ $(RM) "$$tmp"; false; }; }
 endef
 
 all: $(SHIM_SO) $(WRAPPER_BIN)

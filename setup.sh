@@ -48,7 +48,9 @@ install_atomic() {
     # Write through a symlink (e.g. bunx -> bunx-minimal) as cp did, not over it.
     [ -L "$dest" ] && dest="$(readlink -f "$dest")"
     tmp="$(mktemp "$(dirname "$dest")/.$(basename "$dest").XXXXXX")"
-    cp "$src" "$tmp" && chmod "${3:-755}" "$tmp" && mv -f "$tmp" "$dest"
+    # On failure, delete the temp file and return non-zero.
+    cp "$src" "$tmp" && chmod "${3:-755}" "$tmp" && mv -f "$tmp" "$dest" ||
+        { rm -f "$tmp"; return 1; }
 }
 
 # Create directories
@@ -119,7 +121,7 @@ fi
 if ~/.bun/bin/bun-termux --version >/dev/null 2>&1; then
     echo "OK: C wrapper working"
 else
-    echo "WARN: C wrapper test failed, falling back to grun"
+    echo "WARN: C wrapper test failed; see docs/TROUBLESHOOTING.md"
 fi
 
 echo

@@ -18,7 +18,7 @@ glibc-runner provides the glibc dynamic linker at:
 /data/data/com.termux/files/usr/glibc/lib/ld-linux-aarch64.so.1
 ```
 
-The C wrapper (`bun-termux`) loads this linker via userland exec. `grun` is no longer needed as the primary execution method but remains useful for debugging.
+The C wrapper (`bun-termux`) loads this linker via userland exec. `grun` is no longer needed as the primary execution method. Use it only for simple checks such as `grun ~/.bun/bin/buno --version`: it runs `ld.so $@` unquoted, so an argument containing spaces or a glob is split or expanded, and under `ld.so` `/proc/self/exe` is the loader, so a binary that re-executes itself to spawn children (Claude Code, OpenCode) fails. Run such binaries with `BUN_BINARY_PATH=<binary> bun-termux`.
 
 ## Installed File Layout
 
