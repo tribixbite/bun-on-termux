@@ -110,8 +110,10 @@ if [ -f wrappers/env-preload.js ]; then
     install_atomic wrappers/env-preload.js ~/.bun/bin/env-preload.js 644
 fi
 
-# Add to PATH if not already there
-if ! echo "$PATH" | grep -q "$HOME/.bun/bin"; then
+# Add to PATH if not already there. Check ~/.bashrc as well as $PATH: a
+# non-interactive run (ssh, a second run of this script) has no ~/.bashrc PATH
+# and appended the line again each time.
+if ! echo "$PATH" | grep -q "$HOME/.bun/bin" && ! grep -qs '.bun/bin' ~/.bashrc; then
     echo "Adding to PATH..."
     echo 'export PATH="$HOME/.bun/bin:$PATH"' >> ~/.bashrc
     echo "  Run 'source ~/.bashrc' or restart your shell"
