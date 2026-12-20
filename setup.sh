@@ -88,6 +88,12 @@ echo "Installing Bun components..."
 copied=0
 for f in binaries/*; do
     [ -f "$f" ] || continue
+    # Keep an installed Bun runtime: re-running setup would otherwise replace a
+    # newer buno (e.g. from install-bun-termux --bun-version) with the bundled one.
+    if [ "$(basename "$f")" = buno ] && [ -x ~/.bun/bin/buno ]; then
+        echo "  keeping installed buno (delete ~/.bun/bin/buno to reinstall the bundled one)"
+        continue
+    fi
     install_atomic "$f" ~/.bun/bin/"$(basename "$f")"
     copied=1
 done

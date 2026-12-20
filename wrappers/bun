@@ -115,9 +115,14 @@ case "$1" in
 esac
 
 # --- bunx / bun x ---
+# No --config here: Bun 1.5 rejects it ("bunx has no --config=... flag. Flags
+# for the package go after its name"), and the bunfig only holds install/run
+# settings bunx does not need.
 if [ "$1" = "x" ]; then
     shift
-    [ -n "$1" ] && _bun_cmd x "$@" || _bun_cmd x --help
+    [ -n "$1" ] || set -- --help
+    _resolve_args x "$@"
+    exec "$_BUNX" "${_ABS_ARGS[@]}" 2> >(grep -v "Cannot read directory" >&2)
 fi
 
 # --- bun init / bun create ---
