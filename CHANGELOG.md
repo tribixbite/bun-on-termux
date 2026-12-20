@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-20
+
+Tested on a fresh GitHub Termux 0.118.3 (apt, Pixel 8 Pro, GrapheneOS), with Bun 1.3.10 and 1.5.0:
+`tests/run-tests.sh` 79 passed, 0 failed on both.
+
+### Fixed
+- `setup.sh` works on apt Termux (F-Droid / GitHub builds): it installs glibc-runner from
+  `glibc-repo` instead of stopping at "pacman not found".
+- `bun-termux` finds `~/.bun/lib/bun-shim.so` and `~/.bun/tmp/fake-root` without `BUN_INSTALL`
+  (it looked in `~/.bun/bin/lib` and printed "shim not found").
+- `bunx` on Bun 1.5: `bun x` no longer gets `--config`, which Bun 1.5 rejects.
+- `setup.sh` keeps an installed `buno` (re-running it replaced a newer Bun with the bundled 1.3.10)
+  and appends the PATH line to `~/.bashrc` only once.
+
 ## 2026-03-11
 
 ### Major Architecture: C Wrapper + LD_PRELOAD Shim
