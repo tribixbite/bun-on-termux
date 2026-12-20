@@ -45,8 +45,9 @@ bun (bash wrapper) -> bun-termux (C) -> ld.so -> bun-shim.so -> buno (real binar
 ### Prerequisites
 
 - **Termux** from F-Droid or GitHub (not Play Store)
-- **termux-pacman** package manager (not apt/pkg)
-- **glibc-runner**: `pacman -S glibc-runner`
+- **glibc-runner** (setup.sh installs it if missing):
+  - apt (default F-Droid / GitHub Termux): `pkg install glibc-repo && pkg install glibc-runner`
+  - termux-pacman: `pacman -S glibc-runner`
 - **clang**: `pkg install clang` (for building C components)
 - **ARM64 (aarch64)** device
 

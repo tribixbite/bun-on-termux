@@ -12,30 +12,41 @@ echo "Checking prerequisites..."
 command -v git >/dev/null || { echo "ERROR: git not found. Run: pkg install git"; exit 1; }
 command -v clang >/dev/null || { echo "ERROR: clang not found. Run: pkg install clang"; exit 1; }
 
-# Check for pacman and glibc-runner
-if ! command -v pacman >/dev/null; then
-    echo "ERROR: pacman not found. You need to install termux-pacman first."
-    echo "  See: https://github.com/termux-pacman/termux-packages"
+# glibc-runner (ld.so, libs and headers under $PREFIX/glibc) comes from the
+# glibc repository. termux-pacman ships it in [gpkg]; the default apt Termux
+# (F-Droid / GitHub builds) gets it from the glibc-repo package.
+if command -v pacman >/dev/null && [ "${TERMUX_MAIN_PACKAGE_FORMAT:-}" = "pacman" ]; then
+    PKG_MANAGER=pacman
+elif command -v apt-get >/dev/null; then
+    PKG_MANAGER=apt
+elif command -v pacman >/dev/null; then
+    PKG_MANAGER=pacman
+else
+    echo "ERROR: neither apt nor pacman found; is this Termux?"
     exit 1
 fi
 
-if ! command -v grun >/dev/null; then
-    echo "Installing glibc-runner..."
-    if pacman -S glibc-runner --noconfirm; then
-        echo "OK: glibc-runner installed"
+if ! command -v grun >/dev/null || [ ! -d "/data/data/com.termux/files/usr/glibc/include" ]; then
+    echo "Installing glibc-runner ($PKG_MANAGER)..."
+    if [ "$PKG_MANAGER" = pacman ]; then
+        pacman -S glibc-runner --noconfirm --needed
     else
+        pkg install -y glibc-repo && pkg install -y glibc-runner
+    fi || {
         echo "ERROR: Failed to install glibc-runner."
-        echo "  See: https://github.com/termux-pacman/glibc-packages/wiki"
+        echo "  apt:    pkg install glibc-repo && pkg install glibc-runner"
+        echo "  pacman: pacman -S glibc-runner"
         exit 1
-    fi
+    }
+    echo "OK: glibc-runner installed"
 else
     echo "OK: glibc-runner already installed"
 fi
 
-# Verify glibc headers are available
+# Verify glibc headers are available (the shim is built against them)
 if [ ! -d "/data/data/com.termux/files/usr/glibc/include" ]; then
-    echo "ERROR: glibc headers not found. Install glibc-dev:"
-    echo "  pacman -S glibc"
+    echo "ERROR: glibc headers not found in \$PREFIX/glibc/include."
+    echo "  Reinstall glibc-runner (it depends on glibc, which ships them)."
     exit 1
 fi
 

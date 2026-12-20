@@ -384,8 +384,16 @@ int main(int argc, char **argv, char **envp) {
     char fake_root[PATH_MAX];
     char bun_path[PATH_MAX];
 
-    /* Resolve paths relative to install prefix or self directory */
-    const char *install_prefix = bun_install ? bun_install : self_dir;
+    /* Resolve paths relative to the install prefix. Without BUN_INSTALL, the
+     * prefix is the parent of a ".../bin" directory holding this binary
+     * (~/.bun/bin/bun-termux -> ~/.bun, where make install / setup.sh put
+     * lib/bun-shim.so and tmp/fake-root); otherwise the binary's own dir. */
+    char self_prefix[PATH_MAX];
+    path_build(self_prefix, sizeof(self_prefix), "%s", self_dir);
+    char *bin_slash = strrchr(self_prefix, '/');
+    if (bin_slash && bin_slash != self_prefix && strcmp(bin_slash, "/bin") == 0)
+        *bin_slash = '\0';
+    const char *install_prefix = bun_install ? bun_install : self_prefix;
     path_build(shim_path, sizeof(shim_path),
                "%s/lib/bun-shim.so", install_prefix);
     path_build(fake_root, sizeof(fake_root),
